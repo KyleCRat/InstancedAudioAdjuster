@@ -7,8 +7,6 @@ globals:
         any: true
     GetCVar:
         any: true
-    GetTime:
-        any: true
     IsInInstance:
         any: true
     SetCVar:

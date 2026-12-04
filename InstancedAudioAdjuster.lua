@@ -155,9 +155,7 @@ local function ApplyAudioConfig(cfg)
 end
 
 local function CheckInstanceType(instanceType)
-    local cfg = IAA.db.instanceTypes[instanceType]
-
-    if not cfg then
+    if not IAA.defaults.instanceTypes[instanceType] then
         PrintInfo(
             "|c00666666Unable to find config for: "
                 .. tostring(instanceType)
@@ -167,7 +165,7 @@ local function CheckInstanceType(instanceType)
         return
     end
 
-    ApplyAudioConfig(cfg)
+    ApplyAudioConfig(IAA.db.instanceTypes[instanceType])
 
     PrintInfo("Adjusted audio for instance type: " .. tostring(instanceType))
 end
@@ -176,37 +174,46 @@ end
 -- DB Initialization
 -----------------------------------------------------------
 
-local function SetDefaultsFromCurrentCVars(instanceType)
-    IAA.db.instanceTypes[instanceType] = {}
-
-    for channel, cvar in pairs(CHANNEL_CVARS) do
-        IAA.db.instanceTypes[instanceType][channel] = GetCVar(cvar)
-    end
+local function ParseVolume(value)
+    local volume = tonumber(value)
+    if volume and volume >= 0 and volume <= 1 then return volume end
 end
 
 local function InitDB()
-    if IAA.db.verbose == nil then IAA.db.verbose = IAA.defaults.verbose end
+    if type(InstancedAudioAdjusterDB) ~= "table" then
+        InstancedAudioAdjusterDB = {}
+    end
 
-    if IAA.db.instanceTypes == nil then
-        IAA.db.instanceTypes = {}
+    local db = InstancedAudioAdjusterDB
+    IAA.db = db
+    if type(db.verbose) ~= "boolean" then db.verbose = IAA.defaults.verbose end
+
+    if type(db.instanceTypes) ~= "table" then
+        db.instanceTypes = {}
         PrintInfo(
-            "No previous settings found, this may be the first time IAA has run, "
-                .. "or the InstancedAudioAdjuster.lua SavedVariable was deleted. "
-                .. "Your current audio settings will be saved as defaults for all instance types. "
-        )
-        PrintInfo(
-            "Changing your volume sliders in settings will be overwritten by the Addon when changing areas. "
-                .. "You can make permanent audio adjustments by changing the sliders in IAA options (/iaa). "
+            "Starting audio profiles from your current sound settings. "
+                .. "Use /iaa for changes you want to keep when a profile is reapplied."
         )
     end
 
-    for instanceType, _ in pairs(IAA.defaults.instanceTypes) do
-        -- If instanceType config is nil or the first value inside is nil
-        if
-            IAA.db.instanceTypes[instanceType] == nil
-            or next(IAA.db.instanceTypes[instanceType]) == nil
-        then
-            SetDefaultsFromCurrentCVars(instanceType)
+    local currentVolumes = {}
+
+    for channel, cvar in pairs(CHANNEL_CVARS) do
+        currentVolumes[channel] = ParseVolume(GetCVar(cvar))
+    end
+
+    for instanceType, defaults in pairs(IAA.defaults.instanceTypes) do
+        local profile = db.instanceTypes[instanceType]
+
+        if type(profile) ~= "table" then
+            profile = {}
+            db.instanceTypes[instanceType] = profile
+        end
+
+        for channel, defaultValue in pairs(defaults) do
+            profile[channel] = ParseVolume(profile[channel])
+                or currentVolumes[channel]
+                or defaultValue
         end
     end
 end
@@ -226,16 +233,13 @@ local function CreateAudioSlider(category, instanceType, channel)
     local info = INSTANCE_TYPE_INFO[instanceType]
     local channelLabel = CHANNEL_LABELS[channel]
     local name = info.name .. " " .. channelLabel
-    local defaultValue = tonumber(
-        IAA.defaults.instanceTypes[instanceType][channel]
-    ) or 0
+    local defaultValue = IAA.defaults.instanceTypes[instanceType][channel]
     local variable = instanceType .. "_" .. channel
     local step = 0.05
     local tooltip = "Adjust the " .. channelLabel .. " volume for " .. info.name
 
     local function GetValue()
-        return tonumber(IAA.db.instanceTypes[instanceType][channel])
-            or defaultValue
+        return IAA.db.instanceTypes[instanceType][channel]
     end
 
     local function SetValue(value)
@@ -261,7 +265,7 @@ local function CreateAudioSlider(category, instanceType, channel)
     options:SetLabelFormatter(
         MinimalSliderWithSteppersMixin.Label.Right,
         function(value)
-            return string.format("%d%%", value * 100)
+            return string.format("%.0f%%", value * 100)
         end
     )
 
@@ -341,14 +345,10 @@ end
 -- Event Handling
 -----------------------------------------------------------
 
-local lastApplyTime = 0
 local frame = CreateFrame("Frame")
 
 local function OnAddonLoaded(_, addon)
     if addon ~= "InstancedAudioAdjuster" then return end
-
-    InstancedAudioAdjusterDB = InstancedAudioAdjusterDB or {}
-    IAA.db = InstancedAudioAdjusterDB
 
     InitDB()
     CreateOptionsPanel()
@@ -363,10 +363,6 @@ local function OnAddonLoaded(_, addon)
 end
 
 local function OnZoneChanged()
-    local now = GetTime()
-    if now - lastApplyTime < 2 then return end
-    lastApplyTime = now
-
     local _, instanceType = IsInInstance()
     CheckInstanceType(instanceType)
 end

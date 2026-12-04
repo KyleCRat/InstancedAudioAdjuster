@@ -6,7 +6,7 @@ Instanced Audio Adjuster automatically applies separate audio settings for each 
 
 - Automatically switches profiles when entering the open world, dungeons, raids, scenarios, arenas, battlegrounds, Neighborhood interiors, and Neighborhood outdoor areas
 - Independent Master, Music, SFX, Ambience, and Dialog volume controls for every profile
-- Immediate audio updates when editing the profile for your current location
+- Editing a slider in the active profile immediately reapplies all five saved volumes
 - Optional chat messages when a profile is applied
 - Account-wide settings
 
