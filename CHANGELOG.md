@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Preview volume changes in WoW's Sound settings while you decide whether to save them to the active profile. Closing the prompt without saving restores your mix, and changing zones discards the preview.
 - Rapid area changes now apply the destination's audio profile.
 - Incomplete or damaged profiles recover missing or invalid volumes while preserving saved levels, including muted channels.
 - Volume sliders round their percentage labels correctly for values such as 29%.

@@ -18,7 +18,7 @@ findings, and verify that each file listed in the TOC exists.
 ```powershell
 stylua --check .
 selene .
-luac -p InstancedAudioAdjuster.lua
+luac -p InstancedAudioAdjuster.lua SoundPanel.lua
 git diff --check
 ```
 

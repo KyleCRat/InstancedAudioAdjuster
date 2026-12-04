@@ -16,6 +16,14 @@ Open the addon settings with `/iaa`. On first run, every profile is initialized 
 
 Use `/iaa verbose` or `/iaa v` to toggle profile-change messages directly.
 
+When you release a volume slider or use its stepper in WoW's Sound settings,
+you can hear the new level while IAA asks whether to save it. For example,
+**Save to Dungeon** updates only that channel in your Dungeon profile.
+**Keep saved profile**, Escape, or closing the prompt restores the saved mix.
+Either way, IAA reapplies all five volumes. If you preview another channel,
+the first returns to its saved level. Changing zones discards the preview and
+applies the destination's profile.
+
 ## Compatibility
 
 Supports World of Warcraft Retail 12.1.5.

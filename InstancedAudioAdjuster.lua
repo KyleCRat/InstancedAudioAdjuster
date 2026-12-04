@@ -148,14 +148,70 @@ end
 -- Audio
 -----------------------------------------------------------
 
-local function ApplyAudioConfig(cfg)
+local function ParseVolume(value)
+    local volume = tonumber(value)
+    if volume and volume >= 0 and volume <= 1 then return volume end
+end
+
+local function WriteVolumes(profile, previewChannel, previewValue)
     for channel, cvar in pairs(CHANNEL_CVARS) do
-        SetCVar(cvar, cfg[channel])
+        local value = profile[channel]
+        if channel == previewChannel then value = previewValue end
+        SetCVar(cvar, value)
     end
 end
 
-local function CheckInstanceType(instanceType)
-    if not IAA.defaults.instanceTypes[instanceType] then
+local function ApplyAudioConfig(profile)
+    -- A profile change ends any live preview. On leaving the world there may
+    -- be no next profile, so restore the one that was being previewed.
+    local previewProfile = IAA.SoundPanel.CancelEdits()
+    local mix = profile or previewProfile
+    if mix then WriteVolumes(mix) end
+end
+
+local function GetActiveProfile()
+    local _, instanceType = IsInInstance()
+    local info = INSTANCE_TYPE_INFO[instanceType]
+
+    if info then
+        return instanceType, IAA.db.instanceTypes[instanceType], info.name
+    end
+
+    return instanceType
+end
+
+local function SaveProfileVolume(instanceType, channel, value)
+    local volume = ParseVolume(value)
+    if volume == nil then return end
+
+    local profile = IAA.db.instanceTypes[instanceType]
+    profile[channel] = volume
+
+    if GetActiveProfile() == instanceType then ApplyAudioConfig(profile) end
+end
+
+local function VolumeSettingVariable(instanceType, channel)
+    return instanceType .. "_" .. channel
+end
+
+IAA.Audio = {
+    channelCVars = CHANNEL_CVARS,
+    channelLabels = CHANNEL_LABELS,
+    GetActiveProfile = GetActiveProfile,
+    Apply = ApplyAudioConfig,
+    Preview = WriteVolumes,
+    SaveVolume = function(instanceType, channel, value)
+        SaveProfileVolume(instanceType, channel, value)
+        -- This edit came from outside the IAA Settings slider.
+        Settings.NotifyUpdate(VolumeSettingVariable(instanceType, channel))
+    end,
+}
+
+local function ApplyZoneProfile()
+    local instanceType, profile = GetActiveProfile()
+    ApplyAudioConfig(profile)
+
+    if not profile then
         PrintInfo(
             "|c00666666Unable to find config for: "
                 .. tostring(instanceType)
@@ -165,19 +221,12 @@ local function CheckInstanceType(instanceType)
         return
     end
 
-    ApplyAudioConfig(IAA.db.instanceTypes[instanceType])
-
     PrintInfo("Adjusted audio for instance type: " .. tostring(instanceType))
 end
 
 -----------------------------------------------------------
 -- DB Initialization
 -----------------------------------------------------------
-
-local function ParseVolume(value)
-    local volume = tonumber(value)
-    if volume and volume >= 0 and volume <= 1 then return volume end
-end
 
 local function InitDB()
     if type(InstancedAudioAdjusterDB) ~= "table" then
@@ -222,19 +271,12 @@ end
 -- Options Panel
 -----------------------------------------------------------
 
-local function ApplyOptionChange(cfgInstanceType)
-    local _, worldInstanceType = IsInInstance()
-    if cfgInstanceType ~= worldInstanceType then return end
-
-    ApplyAudioConfig(IAA.db.instanceTypes[cfgInstanceType])
-end
-
 local function CreateAudioSlider(category, instanceType, channel)
     local info = INSTANCE_TYPE_INFO[instanceType]
     local channelLabel = CHANNEL_LABELS[channel]
     local name = info.name .. " " .. channelLabel
     local defaultValue = IAA.defaults.instanceTypes[instanceType][channel]
-    local variable = instanceType .. "_" .. channel
+    local variable = VolumeSettingVariable(instanceType, channel)
     local step = 0.05
     local tooltip = "Adjust the " .. channelLabel .. " volume for " .. info.name
 
@@ -243,11 +285,8 @@ local function CreateAudioSlider(category, instanceType, channel)
     end
 
     local function SetValue(value)
-        IAA.db.instanceTypes[instanceType][channel] = math.floor(
-            (value + step / 2) / step
-        ) * step
-
-        ApplyOptionChange(instanceType)
+        local rounded = math.floor((value + step / 2) / step) * step
+        SaveProfileVolume(instanceType, channel, rounded)
     end
 
     local setting = Settings.RegisterProxySetting(
@@ -352,19 +391,16 @@ local function OnAddonLoaded(_, addon)
 
     InitDB()
     CreateOptionsPanel()
+    IAA.SoundPanel.Initialize()
 
     frame:UnregisterEvent("ADDON_LOADED")
+    frame:RegisterEvent("PLAYER_LEAVING_WORLD")
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 
     PrintInfo(
         "Type /iaa for options. |c00666666(Turn off these messages by unchecking 'Verbose')|r"
     )
-end
-
-local function OnZoneChanged()
-    local _, instanceType = IsInInstance()
-    CheckInstanceType(instanceType)
 end
 
 frame:RegisterEvent("ADDON_LOADED")
@@ -376,5 +412,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         return
     end
 
-    OnZoneChanged()
+    if event == "PLAYER_LEAVING_WORLD" then
+        ApplyAudioConfig()
+    else
+        ApplyZoneProfile()
+    end
 end)

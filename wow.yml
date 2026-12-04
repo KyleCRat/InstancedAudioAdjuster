@@ -9,7 +9,11 @@ globals:
         any: true
     IsInInstance:
         any: true
+    IsMouseButtonDown:
+        any: true
     SetCVar:
+        any: true
+    hooksecurefunc:
         any: true
 
     MinimalSliderWithSteppersMixin.Label.Right:
@@ -20,6 +24,8 @@ globals:
         any: true
     Settings.CreateSliderOptions:
         any: true
+    Settings.NotifyUpdate:
+        any: true
     Settings.OpenToCategory:
         any: true
     Settings.RegisterAddOnCategory:
@@ -27,6 +33,16 @@ globals:
     Settings.RegisterProxySetting:
         any: true
     Settings.RegisterVerticalLayoutCategory:
+        any: true
+    SettingsPanel.GetSettingsList:
+        any: true
+    ScrollUtil.AddInitializedFrameCallback:
+        any: true
+    StaticPopupDialogs.INSTANCED_AUDIO_ADJUSTER_SAVE_VOLUME:
+        property: full-write
+    StaticPopup_Hide:
+        any: true
+    StaticPopup_Show:
         any: true
 
     # SavedVariables and slash-command registration are writable.
