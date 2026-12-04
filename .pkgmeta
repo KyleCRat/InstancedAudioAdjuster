@@ -5,6 +5,8 @@ manual-changelog:
     markup-type: markdown
 
 ignore:
+    - selene.toml
+    - wow.yml
     - AGENTS.md
     - FIXME.md
     - TODO.md

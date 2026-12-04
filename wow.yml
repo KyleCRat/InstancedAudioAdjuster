@@ -1,0 +1,40 @@
+base: lua51
+globals:
+    # Client globals referenced by the addon.
+    CreateFrame:
+        any: true
+    CreateSettingsListSectionHeaderInitializer:
+        any: true
+    GetCVar:
+        any: true
+    GetTime:
+        any: true
+    IsInInstance:
+        any: true
+    SetCVar:
+        any: true
+
+    MinimalSliderWithSteppersMixin.Label.Right:
+        property: read-only
+    Settings.CreateCheckbox:
+        any: true
+    Settings.CreateSlider:
+        any: true
+    Settings.CreateSliderOptions:
+        any: true
+    Settings.OpenToCategory:
+        any: true
+    Settings.RegisterAddOnCategory:
+        any: true
+    Settings.RegisterProxySetting:
+        any: true
+    Settings.RegisterVerticalLayoutCategory:
+        any: true
+
+    # SavedVariables and slash-command registration are writable.
+    InstancedAudioAdjusterDB:
+        property: full-write
+    SLASH_IAA1:
+        property: full-write
+    SlashCmdList.IAA:
+        property: full-write
