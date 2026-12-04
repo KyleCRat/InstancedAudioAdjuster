@@ -2,7 +2,7 @@
 ## Title: Instanced Audio Adjuster
 ## Notes: Automatically adjusts audio levels based on instance type.
 ## Author: Yvairel
-## Version: 12.1.5-7
+## Version: 12.1.7-8
 ## SavedVariables: InstancedAudioAdjusterDB
 
 InstancedAudioAdjuster.lua

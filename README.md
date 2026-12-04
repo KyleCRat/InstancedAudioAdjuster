@@ -26,4 +26,4 @@ applies the destination's profile.
 
 ## Compatibility
 
-Supports World of Warcraft Retail 12.1.5.
+This release targets World of Warcraft Retail 12.1.7 and the Forever 1.60.1 client.
